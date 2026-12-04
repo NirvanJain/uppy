@@ -446,10 +446,16 @@ class S3mini extends S3Client {
     if (!uploadId) {
       throw new TypeError(C.ERROR_UPLOAD_ID_REQUIRED)
     }
+<<<<<<< Updated upstream
     const { xhr } = await this.request({
       request: { method: 'GET', key, uploadId },
       signal,
     })
+=======
+    // Collect each S3 page so resumed uploads can reuse every existing part.
+    let partNumberMarker: number | undefined
+    const allParts: IT.UploadPart[] = []
+>>>>>>> Stashed changes
 
     const parsed = U.parseXml(xhr.responseText) as Record<string, unknown>
     const result = (parsed.listPartsResult ||
@@ -468,10 +474,29 @@ class S3mini extends S3Client {
             'PartNumber' in p &&
             'ETag' in p,
         )
+<<<<<<< Updated upstream
         .map((p) => ({
           partNumber: parseInt(String(p.PartNumber), 10),
           etag: U.sanitizeXmlETag(String(p.ETag)),
         }))
+=======
+      }
+
+      if (String(result?.IsTruncated).toLowerCase() !== 'true') break
+
+      const nextPartNumberMarker = parseInt(
+        String(result.NextPartNumberMarker),
+        10,
+      )
+      // Stop on a missing or stale marker rather than requesting the same page forever.
+      if (
+        Number.isNaN(nextPartNumberMarker) ||
+        nextPartNumberMarker <= (partNumberMarker ?? 0)
+      ) {
+        break
+      }
+      partNumberMarker = nextPartNumberMarker
+>>>>>>> Stashed changes
     }
     return []
   }
