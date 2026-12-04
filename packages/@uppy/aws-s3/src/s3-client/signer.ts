@@ -93,6 +93,16 @@ export function createSigV4Presigner(config: SignerConfig) {
     if ('partNumber' in request) {
       url.searchParams.set('partNumber', String(request.partNumber))
     }
+<<<<<<< Updated upstream
+=======
+    // S3 uses the hyphenated parameter name for ListParts pagination.
+    if ('partNumberMarker' in request && request.partNumberMarker != null) {
+      url.searchParams.set(
+        'part-number-marker',
+        String(request.partNumberMarker),
+      )
+    }
+>>>>>>> Stashed changes
 
     // For CreateMultipartUpload, add uploads param
     if (method === 'POST' && !('uploadId' in request)) {
