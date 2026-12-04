@@ -299,6 +299,9 @@ It receives an object with:
 - `key`: `string`, the object key.
 - `uploadId`: `string`, only present for multipart operations.
 - `partNumber`: `number`, only present when uploading a part.
+- `partNumberMarker`: `number`, only present on ListParts requests after the
+  first page. S3 lists at most 1,000 parts per response; pass this to S3 as the
+  `part-number-marker` query parameter.
 
 It must return a promise for an object with:
 

@@ -446,34 +446,61 @@ class S3mini extends S3Client {
     if (!uploadId) {
       throw new TypeError(C.ERROR_UPLOAD_ID_REQUIRED)
     }
-    const { xhr } = await this.request({
-      request: { method: 'GET', key, uploadId },
-      signal,
-    })
+    let partNumberMarker: number | undefined
+    const allParts: IT.UploadPart[] = []
 
-    const parsed = U.parseXml(xhr.responseText) as Record<string, unknown>
-    const result = (parsed.listPartsResult ||
-      parsed.ListPartsResult ||
-      parsed) as Record<string, unknown>
+    while (true) {
+      const { xhr } = await this.request({
+        request: {
+          method: 'GET',
+          key,
+          uploadId,
+          ...(partNumberMarker != null && { partNumberMarker }),
+        },
+        signal,
+      })
 
-    if (result && typeof result === 'object') {
-      const parts = result.Part || result.part || []
-      const partsArray = Array.isArray(parts) ? parts : [parts]
+      const parsed = U.parseXml(xhr.responseText) as Record<string, unknown>
+      const result = (parsed.listPartsResult ||
+        parsed.ListPartsResult ||
+        parsed) as Record<string, unknown>
 
-      return partsArray
-        .filter(
-          (p): p is Record<string, unknown> =>
-            p != null &&
-            typeof p === 'object' &&
-            'PartNumber' in p &&
-            'ETag' in p,
+      if (result && typeof result === 'object') {
+        const parts = result.Part || result.part || []
+        const partsArray = Array.isArray(parts) ? parts : [parts]
+
+        allParts.push(
+          ...partsArray
+            .filter(
+              (p): p is Record<string, unknown> =>
+                p != null &&
+                typeof p === 'object' &&
+                'PartNumber' in p &&
+                'ETag' in p,
+            )
+            .map((p) => ({
+              partNumber: parseInt(String(p.PartNumber), 10),
+              etag: U.sanitizeXmlETag(String(p.ETag)),
+            })),
         )
-        .map((p) => ({
-          partNumber: parseInt(String(p.PartNumber), 10),
-          etag: U.sanitizeXmlETag(String(p.ETag)),
-        }))
+      }
+
+      if (String(result?.IsTruncated).toLowerCase() !== 'true') break
+
+      const nextPartNumberMarker = parseInt(
+        String(result.NextPartNumberMarker),
+        10,
+      )
+      if (
+        Number.isNaN(nextPartNumberMarker) ||
+        nextPartNumberMarker <= (partNumberMarker ?? 0)
+      ) {
+        break
+      }
+      partNumberMarker = nextPartNumberMarker
     }
-    return []
+
+    return allParts
   }
 
   /** Completes a multipart upload by combining all uploaded parts. */
@@ -612,7 +639,7 @@ class S3mini extends S3Client {
       !parsedBody ||
       typeof parsedBody !== 'object' ||
       !('Error' in parsedBody) ||
-      !parsedBody.Error ||
+      !parsedBody.Error || 
       typeof parsedBody.Error !== 'object'
     ) {
       return {}
