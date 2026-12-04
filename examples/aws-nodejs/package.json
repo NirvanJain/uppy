@@ -4,8 +4,8 @@
   "description": "Uppy for AWS S3 with a custom Node.js backend for signing URLs",
   "type": "module",
   "scripts": {
-    "dev": "node --watch index.ts",
-    "start": "node index.ts"
+    "dev": "node init && node --watch index.ts",
+    "start": "node init && node index.ts"
   },
   "private": true,
   "license": "MIT",

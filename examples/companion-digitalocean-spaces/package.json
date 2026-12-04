@@ -16,6 +16,6 @@
   },
   "private": true,
   "scripts": {
-    "start": "node ./server.ts"
+    "start": "node init && node ./server.ts"
   }
 }

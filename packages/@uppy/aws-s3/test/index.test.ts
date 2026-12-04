@@ -1577,5 +1577,77 @@ describe('AwsS3', () => {
       const signedKeys = signRequest.mock.calls.map((call: any) => call[0].key)
       expect(signedKeys.every((k: string) => k === persistedKey)).toBe(true)
     })
+<<<<<<< Updated upstream
+=======
+
+    test('paginates ListParts when resuming uploads with more than 1,000 parts', async () => {
+      const persistedKey = 'persisted-object-key'
+      const persistedUploadId = 'persisted-upload-id'
+      const { signRequest, operations, registerHandlers } =
+        createMultipartMocks({
+          uploadId: persistedUploadId,
+          key: persistedKey,
+        })
+      registerHandlers()
+
+      // Model S3's 1,000-part page limit and the marker needed for page two.
+      let listPartsRequestCount = 0
+      network.use(
+        http.get(s3Url, () => {
+          listPartsRequestCount += 1
+          operations.push('listParts')
+          const firstPage = listPartsRequestCount === 1
+          const parts = firstPage
+            ? Array.from({ length: 1000 }, (_, index) => ({
+                partNumber: index + 1,
+                etag: `etag-${index + 1}`,
+              }))
+            : [
+                { partNumber: 1001, etag: 'etag-1001' },
+                { partNumber: 1002, etag: 'etag-1002' },
+              ]
+
+          return new HttpResponse(
+            s3Responses.listParts(parts, {
+              isTruncated: firstPage,
+              ...(firstPage && { nextPartNumberMarker: 1000 }),
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/xml' } },
+          )
+        }),
+      )
+
+      using core = new Core().use(AwsS3, {
+        s3Endpoint: 'https://companion.example.com',
+        region: 'us-east-1',
+        signRequest,
+        shouldUseMultipart: false,
+      })
+
+      const fileId = core.addFile({
+        source: 'test',
+        name: 'big.dat',
+        type: 'application/octet-stream',
+        data: new File([new Uint8Array(6 * MB)], 'big.dat'),
+      })
+
+      core.setFileState(fileId, {
+        s3Multipart: { uploadId: persistedUploadId, key: persistedKey },
+      })
+
+      await core.upload()
+
+      expect(listPartsRequestCount).toBe(2)
+      expect(operations).not.toContain('createMultipart')
+
+      // Keep the first signer request backward-compatible; only later pages carry a marker.
+      const listPartsSignCalls = signRequest.mock.calls.filter(
+        (call: any) => call[0].method === 'GET',
+      )
+      expect(listPartsSignCalls).toHaveLength(2)
+      expect(listPartsSignCalls[0][0]).not.toHaveProperty('partNumberMarker')
+      expect(listPartsSignCalls[1][0].partNumberMarker).toBe(1000)
+    })
+>>>>>>> Stashed changes
   })
 })

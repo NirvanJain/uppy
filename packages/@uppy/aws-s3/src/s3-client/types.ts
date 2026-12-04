@@ -30,6 +30,11 @@ export interface DeleteMultipartUploadRequest extends PresignableRequestBase {
 export interface ListPartsRequest extends PresignableRequestBase {
   method: 'GET'
   uploadId: string
+<<<<<<< Updated upstream
+=======
+  /** S3 ListParts marker used to request the page after this part number. */
+  partNumberMarker?: number
+>>>>>>> Stashed changes
 }
 export interface UploadPartRequest extends PresignableRequestBase {
   method: 'PUT'
