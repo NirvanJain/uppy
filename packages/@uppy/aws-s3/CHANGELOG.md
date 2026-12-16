@@ -1,5 +1,11 @@
 # @uppy/aws-s3
 
+## 6.3.2
+
+### Patch Changes
+
+- 7043bc3: Fix resuming a multipart upload with more than 1,000 parts. `listParts` now follows `NextPartNumberMarker` instead of reading only the first page, so parts beyond the first 1,000 are no longer uploaded again. A custom `signRequest` receives `partNumberMarker` on ListParts requests after the first page.
+
 ## 6.3.1
 
 ### Patch Changes

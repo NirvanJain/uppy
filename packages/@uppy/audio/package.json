@@ -1,6 +1,6 @@
 {
   "name": "@uppy/audio",
-  "description": "Uppy plugin that records audio using the device\u2019s microphone.",
+  "description": "Uppy plugin that records audio using the device’s microphone.",
   "version": "4.0.2",
   "license": "MIT",
   "style": "dist/style.min.css",
